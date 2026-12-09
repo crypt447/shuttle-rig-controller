@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121110">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Wireless controller for a model Curtiss Jenny rig.">
+<title>Jenny rig</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/b612-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app" id="app" data-live="false">
+
+  <header class="status" id="status" data-tone="idle">
+    <span class="mark" aria-hidden="true"></span>
+    <p class="status-text" role="status" aria-live="polite">
+      <span class="status-title" id="status-title">Not connected.</span>
+      <span class="status-detail" id="status-detail">Pair the module in Bluetooth settings first.</span>
+    </p>
+    <div class="status-actions">
+      <button type="button" class="btn" id="secondary-action" hidden>Try demo</button>
+      <button type="button" class="btn" id="primary-action">Connect</button>
+      <button type="button" class="btn icon" id="settings-open" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+          <circle cx="15" cy="7" r="2.25"/><circle cx="9" cy="17" r="2.25"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="stick-area" aria-label="Pitch and roll">
+    <div class="stick" id="stick" tabindex="0" role="group"
+         aria-label="Joystick. Up and down for pitch, left and right for roll. Keys W A S D."
+         aria-describedby="readouts">
+      <span class="stick-cross" aria-hidden="true"></span>
+      <span class="stick-zone" aria-hidden="true"></span>
+      <span class="stick-label up" aria-hidden="true">nose up</span>
+      <span class="stick-label down" aria-hidden="true">nose down</span>
+      <span class="stick-label left" aria-hidden="true">left</span>
+      <span class="stick-label right" aria-hidden="true">right</span>
+      <span class="knob" id="knob" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="toggle" id="hold" aria-pressed="false" aria-label="Hold position">
+      <span class="switch" aria-hidden="true"></span>
+      <span class="toggle-name">Hold</span>
+      <span class="toggle-state">off</span>
+    </button>
+  </section>
+
+  <section class="scope-area" aria-label="Commanded attitude">
+    <div class="scope" id="scope"></div>
+    <div class="readouts" id="readouts">
+      <p class="readout"><span class="num" id="pitch-num">--</span><span class="deg">°</span><span class="rl">pitch<span class="rig" id="pitch-rig"></span></span></p>
+      <p class="readout"><span class="num" id="roll-num">--</span><span class="deg">°</span><span class="rl">roll<span class="rig" id="roll-rig"></span></span></p>
+    </div>
+    <p class="readout-note">commanded angles</p>
+  </section>
+
+  <div class="side">
+  <section class="yaw-area" aria-label="Yaw">
+    <div class="yaw" id="yaw" tabindex="0" role="slider" aria-label="Turn the plane. Keys Q and E."
+         aria-valuemin="0" aria-valuemax="180" aria-valuenow="90" aria-valuetext="facing forward">
+      <svg class="yaw-ico flip" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M19 13A7 7 0 1 1 12 6"/><path d="M9 3l3 3-3 3"/>
+      </svg>
+      <span class="yaw-centre" aria-hidden="true"></span>
+      <span class="yaw-fill" id="yaw-fill" aria-hidden="true"></span>
+      <span class="yaw-thumb" id="yaw-thumb" aria-hidden="true"></span>
+      <svg class="yaw-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M19 13A7 7 0 1 1 12 6"/><path d="M9 3l3 3-3 3"/>
+      </svg>
+    </div>
+    <p class="yaw-readout">
+      <span class="num" id="yaw-num">--</span><span class="deg">°</span>
+      <span class="yaw-label"><span>yaw</span><span class="rig" id="yaw-rig">commanded</span></span>
+    </p>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn" id="dance" aria-pressed="false">Dance</button>
+    <button type="button" class="btn" id="centre">Centre</button>
+  </div>
+  </div>
+
+  <button type="button" class="stop" id="stop">STOP</button>
+
+  <details class="log" id="log-panel">
+    <summary>Serial log</summary>
+    <pre id="log" aria-live="off"></pre>
+  </details>
+</main>
+
+<dialog class="sheet" id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" novalidate>
+    <header class="sheet-head">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="btn" id="settings-close">Close</button>
+    </header>
+    <div class="sheet-body">
+      <fieldset>
+        <legend>Pitch servo</legend>
+        <div class="fields">
+          <label>Neutral<input name="pitch.neutral" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Min<input name="pitch.min" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Max<input name="pitch.max" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+        </div>
+        <label class="check"><input name="pitch.invert" type="checkbox"> Inverted</label>
+        <p class="err" data-for="pitch" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Roll servo</legend>
+        <div class="fields">
+          <label>Neutral<input name="roll.neutral" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Min<input name="roll.min" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Max<input name="roll.max" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+        </div>
+        <label class="check"><input name="roll.invert" type="checkbox"> Inverted</label>
+        <p class="err" data-for="roll" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Yaw servo (turntable)</legend>
+        <div class="fields">
+          <label>Neutral<input name="yaw.neutral" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Min<input name="yaw.min" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Max<input name="yaw.max" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+        </div>
+        <label class="check"><input name="yaw.invert" type="checkbox"> Inverted</label>
+        <p class="err" data-for="yaw" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Feel</legend>
+        <label class="range-row">Smoothing <output id="smoothing-out">0</output>
+          <input name="smoothing" type="range" min="0" max="10" step="1">
+        </label>
+        <p class="hint">Eases the commanded angles in the app. The sketch also moves the servos gradually.</p>
+        <label class="check"><input name="haptics" type="checkbox"> Vibrate on limits, straight ahead and STOP</label>
+      </fieldset>
+      <fieldset id="demo-tools" hidden>
+        <legend>Demo</legend>
+        <p class="hint">Show a state from the table without the rig.</p>
+        <div class="demo-grid">
+          <button type="button" class="btn" data-sim="noReply">No reply</button>
+          <button type="button" class="btn" data-sim="lost">Connection lost</button>
+          <button type="button" class="btn" data-sim="boardError">Board error</button>
+          <button type="button" class="btn" data-sim="unsupported">Unsupported browser</button>
+        </div>
+      </fieldset>
+      <p class="hint">These are the app's limits. The sketch has its own hard limits and never goes past them.</p>
+    </div>
+    <footer class="sheet-foot">
+      <button type="button" class="btn" id="settings-reset">Reset to defaults</button>
+      <button type="submit" class="btn primary">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="sheet confirm" id="confirm" aria-labelledby="confirm-title">
+  <div class="sheet-body">
+    <h2 id="confirm-title">Widen limits?</h2>
+    <p>These changes let the rig move further than before:</p>
+    <ul id="confirm-list"></ul>
+    <p>Check that nothing on the rig can hit anything at the new limits.</p>
+  </div>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" id="confirm-no">Go back</button>
+    <button type="button" class="btn primary" id="confirm-yes">Widen limits</button>
+  </footer>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
